@@ -251,6 +251,7 @@ app.get('/qr.svg', async (req, res) => {
   const svg = await QRCode.toString(joinUrl(req), { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0b1530', light: '#ffffff' } });
   res.type('image/svg+xml').set('Cache-Control', 'no-store').send(svg);
 });
+app.get('/info', (req, res) => res.json({ joinUrl: joinUrl(req), hostKeyRequired: !!HOST_KEY }));
 app.get('/api/info', (req, res) => res.json({ joinUrl: joinUrl(req), hostKeyRequired: !!HOST_KEY }));
 app.get('/healthz', (req, res) => res.send('ok'));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -386,7 +387,7 @@ io.on('connection', (socket) => {
   });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`❄  ${GAME_TITLE} running on port ${PORT}`);
   console.log(`   Players: /    Host screen: /host${HOST_KEY ? '?key=<HOST_KEY>' : ''}`);
   if (!HOST_KEY) console.log('   (Tip: set HOST_KEY so only you can drive the host screen.)');

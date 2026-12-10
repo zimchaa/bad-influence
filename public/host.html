@@ -303,7 +303,7 @@ socket.on('host:denied', () => $('#gate').classList.add('on'));
 socket.on('host:ok', () => $('#gate').classList.remove('on'));
 $('#keyGo').onclick = () => { sessionStorage.setItem('biHostKey', $('#keyInput').value); hello(); };
 
-fetch('/api/info').then((r) => r.json()).then((i) => { $('#joinurl').textContent = i.joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''); });
+fetch('/info').then((r) => r.json()).then((i) => { $('#joinurl').textContent = i.joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''); });
 
 socket.on('cards', (c) => { cards = c; renderCards(); });
 socket.on('toast', toast);
