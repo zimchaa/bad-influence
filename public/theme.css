@@ -1,0 +1,98 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap');
+
+:root {
+  --night: #0a1330;
+  --deep: #112149;
+  --deeper: #0d1a3c;
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-2: rgba(255, 255, 255, 0.12);
+  --line: rgba(190, 225, 255, 0.22);
+  --ice: #bfe6ff;
+  --frost: #eef8ff;
+  --muted: #9fb6d9;
+  --aurora: #3be8c8;
+  --violet: #9a8cff;
+  --ember: #ff4f5e;
+  --gold: #ffd66b;
+  --radius: 20px;
+  --display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--body);
+  color: var(--frost);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(59, 232, 200, 0.18), transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, rgba(154, 140, 255, 0.22), transparent 60%),
+    linear-gradient(180deg, var(--deep), var(--night) 70%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.wrap { position: relative; z-index: 1; }
+
+h1, h2, h3, .display { font-family: var(--display); font-weight: 600; letter-spacing: 0.2px; margin: 0; }
+.muted { color: var(--muted); }
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.btn {
+  font-family: var(--display); font-weight: 600; font-size: 1.05rem;
+  border: 0; border-radius: 999px; padding: 0.85em 1.5em; cursor: pointer;
+  color: var(--night); background: linear-gradient(135deg, #ffffff, var(--ice));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.08);
+  transition: transform 0.12s ease, filter 0.12s ease, opacity 0.2s;
+  touch-action: manipulation;
+}
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.btn.hot { color: #fff; background: linear-gradient(135deg, #ff6b78, var(--ember)); }
+.btn.aurora { color: var(--night); background: linear-gradient(135deg, #7ff5df, var(--aurora)); }
+.btn.ghost { color: var(--frost); background: var(--glass-2); box-shadow: none; border: 1px solid var(--line); }
+.btn.small { font-size: 0.85rem; padding: 0.5em 0.95em; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 0.4em;
+  padding: 0.35em 0.8em; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+  background: var(--glass-2); border: 1px solid var(--line);
+}
+.tag { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.78rem; color: var(--aurora); }
+
+.avatar {
+  --c: var(--violet);
+  width: 2.4em; height: 2.4em; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--display); font-weight: 700; color: var(--night);
+  background: radial-gradient(circle at 30% 30%, #fff, var(--c));
+  flex: none;
+}
+
+/* floating reactions */
+.float-emoji {
+  position: fixed; bottom: -40px; font-size: 2.6rem; pointer-events: none; z-index: 50;
+  animation: rise 3.2s cubic-bezier(.2, .7, .3, 1) forwards;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.35));
+}
+.float-emoji small { display: block; font-size: 0.8rem; text-align: center; font-family: var(--body); color: var(--frost); opacity: .85; }
+@keyframes rise {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  12% { opacity: 1; transform: translate(0, -12vh) scale(1.1); }
+  100% { transform: translate(var(--dx, 20px), -85vh) scale(0.9); opacity: 0; }
+}
+
+@keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes glow { 0%,100% { box-shadow: 0 0 0 0 rgba(59,232,200,.0), 0 0 40px rgba(59,232,200,.25) } 50% { box-shadow: 0 0 0 6px rgba(59,232,200,.25), 0 0 60px rgba(59,232,200,.45) } }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

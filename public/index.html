@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a1330" />
+<title>Bad Influence · Join</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  body { min-height: 100dvh; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 18px 120px; }
+  .brand { text-align: center; margin: 6px 0 18px; }
+  .brand .logo { font-size: 2.4rem; filter: drop-shadow(0 0 12px rgba(191,230,255,.6)); }
+  .brand h1 { font-size: 1.9rem; line-height: 1.05; }
+  .brand h1 b { color: var(--ember); font-weight: 600; }
+  .brand .sub { color: var(--muted); font-size: .95rem; }
+  .card { padding: 20px; margin-bottom: 14px; }
+  label.f { display: block; font-weight: 800; margin: 2px 0 8px; }
+  input[type=text], textarea {
+    width: 100%; font: inherit; font-size: 1.1rem; color: var(--night); background: #fff;
+    border: 0; border-radius: 14px; padding: 14px 16px; outline: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.06);
+  }
+  textarea { resize: none; height: 96px; }
+  input:focus, textarea:focus { box-shadow: 0 0 0 3px var(--aurora); }
+  .count { text-align: right; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .seg button { font: inherit; font-weight: 800; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); color: var(--frost); cursor: pointer; }
+  .seg button.sel { background: linear-gradient(135deg, #7ff5df, var(--aurora)); color: var(--night); border-color: transparent; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+  .ideas button { font: inherit; font-size: .82rem; font-weight: 700; padding: 6px 10px; border-radius: 99px; border: 1px dashed var(--line); background: transparent; color: var(--ice); cursor: pointer; }
+  .rule { font-size: .85rem; color: var(--ember); font-weight: 800; margin-top: 12px; }
+  .full { width: 100%; font-size: 1.2rem; padding: 16px; }
+  .err { color: var(--ember); font-weight: 800; min-height: 1.2em; margin-top: 8px; text-align: center; }
+
+  .me { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .me .avatar { font-size: 1.15rem; }
+  .me .nm { font-family: var(--display); font-size: 1.35rem; line-height: 1.05; }
+  .me .spacer { flex: 1; }
+  .me .chip { white-space: nowrap; }
+  body.joined .brand { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; }
+  body.joined .brand .logo { font-size: 1.3rem; }
+  body.joined .brand h1 { font-size: 1.1rem; }
+  body.joined .brand h1 br, body.joined .brand .sub { display: none; }
+
+  #role { animation: pop .35s ease; }
+  .big { font-family: var(--display); font-size: 1.7rem; line-height: 1.15; }
+  .rolehead { text-align: center; padding: 22px 18px; }
+  .rolehead .emo { font-size: 3.2rem; }
+  .annoy {
+    background: #fff; color: var(--night); border-radius: 18px; padding: 22px 18px; text-align: center;
+    font-family: var(--display); font-weight: 600; font-size: 1.6rem; line-height: 1.15; margin: 14px 0;
+    box-shadow: 0 10px 30px rgba(0,0,0,.3);
+  }
+  .annoy.small { font-size: 1.15rem; padding: 14px; margin: 8px 0; }
+  .annoy.spin { animation: shake .3s ease infinite; color: var(--muted); }
+  .timer { font-family: var(--display); font-size: 5rem; text-align: center; line-height: 1; color: var(--aurora); }
+  .timer.low { color: var(--ember); animation: shake .4s ease infinite; }
+  .prompts { margin-top: 10px; }
+  .prompts .p { padding: 10px 12px; border-radius: 12px; background: var(--glass-2); margin: 6px 0; font-weight: 700; }
+  .vs { display: grid; gap: 10px; }
+  .vsbtn { width: 100%; text-align: left; border-radius: 18px; padding: 16px; border: 2px solid var(--line); background: var(--glass); color: var(--frost); font: inherit; cursor: pointer; }
+  .vsbtn .who { font-family: var(--display); font-size: 1.25rem; }
+  .vsbtn .what { color: var(--ice); margin-top: 4px; }
+  .vsbtn.sel { border-color: var(--aurora); background: rgba(59,232,200,.15); }
+  .vsbtn:active { transform: scale(.98); }
+  .center { text-align: center; }
+  .pill { display: inline-block; margin-top: 8px; }
+
+  .reacts { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 10px 10px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(10,19,48,.95) 35%); }
+  .reacts .bar { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .reacts button { font-size: 1.7rem; padding: 10px 0; border-radius: 16px; border: 1px solid var(--line); background: var(--glass-2); cursor: pointer; touch-action: manipulation; transition: transform .1s; }
+  .reacts button:active { transform: scale(.88); }
+  .flash { position: fixed; inset: 0; background: radial-gradient(circle, rgba(59,232,200,.5), transparent 70%); pointer-events: none; z-index: 70; animation: fade 1s ease forwards; }
+  @keyframes fade { from { opacity: 1 } to { opacity: 0 } }
+  .link { background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer; }
+  .offline { position: fixed; top: 0; left: 0; right: 0; background: var(--ember); color: #fff; text-align: center; font-weight: 800; padding: 6px; z-index: 90; display: none; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="offline" id="offline">Reconnecting…</div>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">❄</div>
+    <h1><span id="title">Bad Influence</span><br /> <b>Corporate Edition</b></h1>
+    <div class="sub">The Winter Spin</div>
+  </div>
+
+  <!-- JOIN -->
+  <div id="joinView" style="display:none">
+    <div class="card glass">
+      <label class="f" for="name">Your name</label>
+      <input type="text" id="name" maxlength="24" autocomplete="given-name" placeholder="e.g. Priya" />
+      <div style="height:16px"></div>
+      <label class="f">Where are you?</label>
+      <div class="seg" id="where">
+        <button type="button" data-w="room" class="sel">🏢 In the room</button>
+        <button type="button" data-w="online">💻 Online</button>
+      </div>
+      <label class="f" for="annoy">One annoying thing about corporate life</label>
+      <textarea id="annoy" maxlength="90" placeholder="e.g. Meetings that start 5 minutes late"></textarea>
+      <div class="count"><span id="cnt">0</span>/90 · anonymous</div>
+      <div class="ideas" id="ideas"></div>
+      <div class="rule">Situations, not people. Keep it fictional.</div>
+    </div>
+    <button class="btn hot full" id="joinBtn">Drop it in the hat ❄</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <!-- PLAY -->
+  <div id="playView" style="display:none">
+    <div class="me">
+      <span id="meAv"></span>
+      <div><div class="nm" id="meName"></div><div class="muted" id="meStats" style="font-size:.85rem"></div></div>
+      <div class="spacer"></div>
+      <span class="chip" id="meGlory">✨ 0</span>
+    </div>
+    <div id="role"></div>
+    <div class="center" style="margin-top:18px"><button class="link" id="editBtn">Edit my entry</button></div>
+  </div>
+</div>
+
+<div class="reacts" id="reacts" style="display:none"><div class="bar">
+  <button data-e="👏">👏</button><button data-e="😂">😂</button><button data-e="🔥">🔥</button>
+  <button data-e="❄️">❄️</button><button data-e="😱">😱</button><button data-e="🙄">🙄</button>
+</div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/shared.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+startSnow(70);
+soundOn = false; // phones stay quiet; the big screen does the noise
+
+const PROMPTS = [
+  "It's secretly great for the planet", "It builds character (and resilience)", "It's basically free mindfulness training",
+  "Think of the networking opportunities", "It's a hidden productivity hack", "Future you will thank you",
+  "It's what all the hot startups do", "It's a free workout", "It brings the team closer together",
+  "It's character development for your career story", "Scarcity makes everything else feel luxurious", "It's a masterclass in patience",
+  "It generates incredibly valuable data", "It's a great conversation starter", "It keeps the economy moving",
+];
+const IDEAS = ['Something about meetings…', 'Something about IT…', 'Something about email…', 'Something about the office…', 'Something about Teams…'];
+
+let clientId = localStorage.getItem('biClientId');
+if (!clientId) { clientId = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()); localStorage.setItem('biClientId', clientId); }
+let me = null, S = null, where = localStorage.getItem('biWhere') || 'room', editing = false;
+let roleKey = '', myPrompts = [], myVote = null, lastRoundSeen = 0, lastBeep = null;
+
+const socket = io({ transports: ['websocket', 'polling'] });
+socket.on('connect', () => { $('#offline').style.display = 'none'; socket.emit('player:hello', { clientId }); });
+socket.on('disconnect', () => { $('#offline').style.display = 'block'; });
+socket.on('oops', (m) => ($('#err').textContent = m));
+socket.on('me', (m) => { me = m; if (m) { editing = false; localStorage.setItem('biName', m.name); } route(); });
+socket.on('state', (s) => { S = s; clock.sync(s.serverNow); $('#title').textContent = s.title; route(); });
+socket.on('reaction', ({ emoji }) => { if (Math.random() < 0.5) floatEmoji(emoji); });
+
+// ---- join form ----
+$('#name').value = localStorage.getItem('biName') || '';
+const setWhere = (w) => { where = w; document.querySelectorAll('#where button').forEach((b) => b.classList.toggle('sel', b.dataset.w === w)); };
+setWhere(where);
+$('#where').onclick = (e) => { const b = e.target.closest('button'); if (b) setWhere(b.dataset.w); };
+$('#annoy').oninput = () => ($('#cnt').textContent = $('#annoy').value.length);
+$('#ideas').innerHTML = IDEAS.map((i) => `<button type="button">${esc(i)}</button>`).join('');
+$('#ideas').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('#annoy').placeholder = b.textContent; $('#annoy').focus(); } };
+$('#joinBtn').onclick = () => {
+  const name = $('#name').value.trim(), annoyance = $('#annoy').value.trim();
+  if (!name) return ($('#err').textContent = 'Add your name first');
+  if (!annoyance && !(me && me.card)) return ($('#err').textContent = 'Add one annoying thing for the hat');
+  $('#err').textContent = '';
+  localStorage.setItem('biWhere', where);
+  socket.emit('player:join', { clientId, name, annoyance, where });
+  try { navigator.wakeLock && navigator.wakeLock.request('screen'); } catch {}
+};
+$('#editBtn').onclick = () => {
+  editing = true;
+  $('#name').value = me.name; setWhere(me.where); $('#annoy').value = me.card || ''; $('#cnt').textContent = $('#annoy').value.length;
+  $('#joinBtn').textContent = 'Update my entry ❄';
+  route();
+};
+
+document.querySelectorAll('.reacts button').forEach((b) => (b.onclick = () => {
+  socket.emit('react', b.dataset.e); floatEmoji(b.dataset.e); navigator.vibrate?.(15);
+}));
+
+// ---- views ----
+function route() {
+  const joined = !!me && !editing;
+  $('#joinView').style.display = joined ? 'none' : '';
+  $('#playView').style.display = joined ? '' : 'none';
+  $('#reacts').style.display = joined ? '' : 'none';
+  document.body.classList.toggle('joined', joined);
+  if (joined && S) renderPlay();
+}
+
+const P = (id) => (S.players.find((p) => p.id === id) || { id, name: '???' });
+function pickPrompts() { myPrompts = [...PROMPTS].sort(() => Math.random() - 0.5).slice(0, 3); }
+
+function renderPlay() {
+  const mine = S.players.find((p) => p.id === me.id) || { judged: 0, spun: 0, glory: 0 };
+  $('#meAv').innerHTML = avatar(me, '1.15rem');
+  $('#meName').textContent = me.name;
+  $('#meStats').textContent = `${mine.judged ? 'Judged ✓' : 'Not judged yet'} · ${mine.spun ? `Spun ${mine.spun}×` : 'Not spun yet'}`;
+  $('#meGlory').textContent = `✨ ${mine.glory} glory`;
+  $('#editBtn').style.display = S.phase === 'lobby' ? '' : 'none';
+
+  const r = S.round, ph = S.phase;
+  let role = 'none';
+  if (r && !['lobby', 'podium'].includes(ph)) role = r.judgeId === me.id ? 'judge' : r.doctors.indexOf(me.id) >= 0 ? 'doc' + r.doctors.indexOf(me.id) : 'crowd';
+
+  if (r && r.n !== lastRoundSeen) {
+    lastRoundSeen = r.n; myVote = null; pickPrompts();
+    if (role !== 'crowd' && role !== 'none') { navigator.vibrate?.([80, 60, 160]); const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 1000); }
+  }
+  const key = JSON.stringify([ph, role, r && [r.n, r.speaking, r.done, r.winner, r.cards, r.crowd], S.players.length, mine.glory, myVote, me.card]);
+  if (key === roleKey) return;
+  const wasReveal = roleKey.startsWith('["reveal"');
+  roleKey = key;
+
+  const el = $('#role');
+  if (ph === 'lobby') {
+    el.innerHTML = `<div class="card glass rolehead"><div class="emo">⛄</div><div class="big">You're in!</div>
+      <p class="muted">Waiting for the host to start. ${S.players.filter((p) => p.active).length} players so far.</p>
+      ${me.card ? `<div class="muted" style="font-size:.85rem">Your annoyance in the hat:</div><div class="annoy small">${esc(me.card)}</div>` : ''}
+      <p class="muted" style="font-size:.9rem">Tap the emoji below any time to react on the big screen.</p></div>`;
+    return;
+  }
+  if (ph === 'podium') {
+    const top = [...S.players].sort((a, b) => b.glory - a.glory).slice(0, 3);
+    el.innerHTML = `<div class="card glass rolehead"><div class="emo">🏆</div><div class="big">Hall of Glory</div>
+      ${top.map((p, i) => `<p style="font-size:1.2rem"><b>${['🥇', '🥈', '🥉'][i]} ${esc(p.name)}</b> · ${p.glory}</p>`).join('')}</div>`;
+    return;
+  }
+  if (!r) { el.innerHTML = ''; return; }
+  const [a, b] = r.doctors.map(P), j = P(r.judgeId);
+
+  if (ph === 'reveal') {
+    const w = P(r.doctors[r.winner]); const iWon = w.id === me.id;
+    el.innerHTML = `<div class="card glass rolehead"><div class="emo">${iWon ? '🏆' : '✨'}</div>
+      <div class="big">${iWon ? 'You won! +1 glory' : `${esc(w.name)} wins!`}</div>
+      <div class="annoy small">${esc(r.cards[r.winner])}</div><p class="muted">Next round coming up…</p></div>`;
+    if (iWon && !wasReveal) { confetti(70); navigator.vibrate?.([60, 40, 60, 40, 200]); }
+    return;
+  }
+
+  if (role === 'doc0' || role === 'doc1') {
+    const i = +role[3], other = i === 0 ? b : a;
+    const mineCard = r.cards[i];
+    let status;
+    if (ph === 'spinning') status = `<div class="annoy spin">Spinning…</div>`;
+    else status = `<div class="annoy">${esc(mineCard)}</div>`;
+    let line;
+    if (ph === 'spinning') line = 'Drawing your annoyance from the hat…';
+    else if (ph === 'speaking' && r.speaking === i) line = '<div class="timer" id="ptimer">–</div><div class="center big">GO! Sell it!</div>';
+    else if (ph === 'speaking') line = `${esc(other.name)} is pitching. You're ${r.done[i] ? 'done ✓' : 'next'}.`;
+    else if (r.done[i]) line = 'Pitched ✓ — over to the Judge.';
+    else if ((ph === 'ready' && i === 0) || (ph === 'between')) line = '<b>You\'re up next!</b> Get ready for GO.';
+    else line = `${esc(other.name)} goes first. Use the time to plan.`;
+    el.innerHTML = `<div class="card glass"><div class="center"><span class="tag">You're a Spin Doctor</span></div>
+      ${status}<div class="center" style="font-size:1.1rem">${line}</div>
+      <p class="muted center" style="margin-bottom:0">Convince <b>${esc(j.name)}</b> this is actually brilliant (${S.settings.seconds}s).</p></div>
+      ${ph !== 'spinning' ? `<div class="card glass prompts"><div class="tag">Stuck? Try an angle</div>${myPrompts.map((p) => `<div class="p">💡 ${esc(p)}</div>`).join('')}</div>` : ''}`;
+    return;
+  }
+
+  if (role === 'judge') {
+    if (ph === 'judging') {
+      el.innerHTML = `<div class="card glass"><div class="center"><span class="tag">⚖️ You're the Judge</span><div class="big" style="margin:8px 0 12px">Who sold it best?</div></div>
+        <div class="vs">${[a, b].map((d, i) => `<button class="vsbtn" data-judge="${i}"><div class="who">${esc(d.name)}</div><div class="what">${esc(r.cards[i])}</div></button>`).join('')}</div></div>`;
+      el.querySelectorAll('[data-judge]').forEach((btn) => (btn.onclick = () => { socket.emit('judge:pick', +btn.dataset.judge); navigator.vibrate?.(30); }));
+    } else {
+      el.innerHTML = `<div class="card glass rolehead"><div class="emo">⚖️</div><div class="big">You're the Judge</div>
+        <p class="muted">${ph === 'spinning' ? 'Drawing the annoyances…' : `Listen to <b>${esc(a.name)}</b> and <b>${esc(b.name)}</b> sell their silver linings. You'll pick the winner here.`}</p>
+        ${ph !== 'spinning' ? [a, b].map((d, i) => `<div class="annoy small">${esc(d.name)}: ${esc(r.cards[i])}</div>`).join('') : ''}
+        ${ph === 'speaking' ? '<div class="timer" id="ptimer" style="font-size:3rem">–</div>' : ''}</div>`;
+    }
+    return;
+  }
+
+  // crowd
+  if (ph === 'judging') {
+    el.innerHTML = `<div class="card glass"><div class="center"><span class="tag">Crowd favourite</span><div class="big" style="margin:8px 0 12px">Who would you pick?</div>
+      <p class="muted" style="margin-top:-6px">${esc(j.name)} decides — this is just for bragging rights.</p></div>
+      <div class="vs">${[a, b].map((d, i) => `<button class="vsbtn ${myVote === i ? 'sel' : ''}" data-vote="${i}"><div class="who">${esc(d.name)}</div><div class="what">${esc(r.cards[i])}</div></button>`).join('')}</div></div>`;
+    el.querySelectorAll('[data-vote]').forEach((btn) => (btn.onclick = () => { myVote = +btn.dataset.vote; socket.emit('crowd:vote', myVote); navigator.vibrate?.(20); renderPlay(); }));
+  } else {
+    const speaker = ph === 'speaking' ? (r.speaking === 0 ? a : b) : null;
+    el.innerHTML = `<div class="card glass rolehead"><div class="emo">🍿</div>
+      <div class="big">${ph === 'spinning' ? 'Spinning up a new round…' : speaker ? `${esc(speaker.name)} is pitching` : 'Enjoy the show'}</div>
+      <p class="muted">Judge: <b>${esc(j.name)}</b> · Spin Doctors: <b>${esc(a.name)}</b> & <b>${esc(b.name)}</b></p>
+      ${ph !== 'spinning' ? [a, b].map((d, i) => `<div class="annoy small">${esc(d.name)}: ${esc(r.cards[i])}</div>`).join('') : ''}
+      ${ph === 'speaking' ? '<div class="timer" id="ptimer" style="font-size:3rem">–</div>' : ''}
+      <p class="muted" style="font-size:.9rem">React below — it shows up on the big screen 👇</p></div>`;
+  }
+}
+
+(function loop() {
+  const t = document.getElementById('ptimer');
+  if (t && S && S.round && S.round.endsAt) {
+    const sec = Math.max(0, Math.ceil((S.round.endsAt - clock.now()) / 1000));
+    t.textContent = sec; t.classList.toggle('low', sec <= 5);
+    if (sec <= 3 && sec > 0 && sec !== lastBeep && S.round.doctors[S.round.speaking] === me?.id) { lastBeep = sec; navigator.vibrate?.(40); }
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

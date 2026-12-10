@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bad Influence · Host</title>
+<link rel="stylesheet" href="/theme.css" />
+<style>
+  body { overflow: hidden; }
+  .app { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 1.2vh; padding: 2vh 2.4vw; }
+  header { display: flex; align-items: center; gap: 1.2rem; }
+  .brand { display: flex; align-items: center; gap: 0.8rem; }
+  .brand .logo { font-size: 2.6rem; filter: drop-shadow(0 0 12px rgba(191,230,255,.6)); }
+  .brand h1 { font-size: clamp(1.6rem, 2.6vw, 2.6rem); line-height: 1; }
+  .brand h1 b { color: var(--ember); font-weight: 600; }
+  .brand .sub { font-size: .95rem; color: var(--muted); margin-top: .2rem; }
+  header .spacer { flex: 1; }
+  .miniqr { display: flex; align-items: center; gap: .7rem; padding: .45rem .7rem .45rem .45rem; }
+  .miniqr img { width: 76px; height: 76px; border-radius: 10px; background: #fff; padding: 4px; }
+  .miniqr div { font-size: .85rem; line-height: 1.25; }
+  .miniqr b { font-family: var(--display); font-size: 1rem; }
+
+  main { position: relative; min-height: 0; }
+  section { position: absolute; inset: 0; display: none; }
+  section.on { display: grid; animation: pop .35s ease; }
+
+  /* lobby */
+  #lobby { grid-template-columns: minmax(300px, 34%) 1fr; gap: 2.4vw; }
+  .joincard { padding: 2.2vh 2vw; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.4vh; }
+  .joincard img { width: min(100%, 44vh); aspect-ratio: 1; background: #fff; border-radius: 22px; padding: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .joincard .url { font-family: var(--display); font-size: clamp(1rem, 1.5vw, 1.5rem); color: var(--ice); word-break: break-all; }
+  .howto { text-align: left; font-size: clamp(.85rem, 1.05vw, 1.05rem); color: var(--muted); line-height: 1.45; }
+  .howto b { color: var(--frost); }
+  .lobbyright { display: grid; grid-template-rows: auto 1fr auto; gap: 1.6vh; min-height: 0; }
+  .stats { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .stat { padding: 1.2vh 1.4vw; min-width: 150px; }
+  .stat .n { font-family: var(--display); font-size: clamp(1.8rem, 3vw, 3rem); line-height: 1; }
+  .stat .l { color: var(--muted); font-size: .9rem; }
+  .players { padding: 1.6vh 1.4vw; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: .7rem; }
+  .pchip { display: inline-flex; align-items: center; gap: .55rem; padding: .35rem .9rem .35rem .35rem; border-radius: 999px; background: var(--glass-2); border: 1px solid var(--line); font-weight: 700; font-size: clamp(.9rem, 1.1vw, 1.15rem); animation: pop .4s ease; }
+  .pchip.off { opacity: .45; }
+  .pchip .w { opacity: .8; }
+  .empty { color: var(--muted); font-size: 1.2rem; margin: auto; text-align: center; }
+
+  /* game stage */
+  #game { grid-template-columns: 1fr minmax(260px, 30%) 1fr; gap: 2vw; align-items: stretch; }
+  .doc { padding: 2.2vh 1.6vw; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1.6vh; position: relative; transition: transform .3s, box-shadow .3s, border-color .3s; }
+  .doc.speaking { border-color: var(--aurora); animation: glow 1.6s ease-in-out infinite; transform: translateY(-4px); }
+  .doc.dim { opacity: .55; }
+  .doc.winner { border-color: var(--gold); box-shadow: 0 0 60px rgba(255,214,107,.35); }
+  .who { display: flex; align-items: center; gap: .9rem; }
+  .who .avatar { font-size: 1.5rem; }
+  .who .name { font-family: var(--display); font-size: clamp(1.3rem, 2.2vw, 2.2rem); line-height: 1.05; }
+  .who .role { font-size: .85rem; }
+  .reel {
+    --h: clamp(10rem, 34vh, 20rem);
+    height: var(--h); overflow: hidden; border-radius: 18px; position: relative;
+    background: linear-gradient(180deg, #e9f6ff, #ffffff 40%, #ffffff 60%, #e2f1ff);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.6), inset 0 10px 18px rgba(10,19,48,.25), inset 0 -10px 18px rgba(10,19,48,.25), 0 10px 30px rgba(0,0,0,.3);
+  }
+  .reel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10,19,48,.35), transparent 22%, transparent 78%, rgba(10,19,48,.35)); }
+  .reel.landed { animation: shake .25s ease 2; }
+  .strip { will-change: transform; }
+  .item { height: var(--h); display: grid; place-items: center; padding: 0 1.4vw; text-align: center; color: var(--night); font-family: var(--display); font-weight: 600; line-height: 1.15; font-size: clamp(1.3rem, 2.3vw, 2.4rem); }
+  .item.mid { font-size: clamp(1.1rem, 1.9vw, 2rem); }
+  .item.long { font-size: clamp(.95rem, 1.5vw, 1.6rem); }
+  .timerwrap { display: flex; align-items: center; justify-content: center; gap: 1.2rem; min-height: 9vh; }
+  .ring { width: clamp(80px, 14vh, 140px); height: clamp(80px, 14vh, 140px); position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 9; }
+  .ring .bg { stroke: rgba(255,255,255,.12); }
+  .ring .fg { stroke: var(--aurora); stroke-linecap: round; transition: stroke .3s; }
+  .ring.low .fg { stroke: var(--ember); }
+  .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: clamp(1.6rem, 4.5vh, 3rem); }
+  .pstatus { font-family: var(--display); font-size: clamp(1rem, 1.4vw, 1.4rem); color: var(--muted); }
+  .doc .pickbtn { display: none; align-self: center; }
+  .judging .doc .pickbtn { display: inline-block; }
+
+  .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2vh; padding: 2vh 1.4vw; }
+  .judge .avatar { font-size: 2.4rem; margin: 0 auto .6rem; box-shadow: 0 0 0 4px rgba(255,214,107,.5), 0 0 40px rgba(255,214,107,.35); }
+  .judge .name { font-family: var(--display); font-size: clamp(1.4rem, 2.4vw, 2.4rem); }
+  .instr { font-family: var(--display); font-size: clamp(1.2rem, 2vw, 2.1rem); line-height: 1.2; }
+  .instr em { font-style: normal; color: var(--aurora); }
+  .hint { color: var(--muted); font-size: clamp(.85rem, 1vw, 1rem); }
+  .crowd { width: 100%; display: none; }
+  .crowd.on { display: block; }
+  .crowdbar { height: 14px; border-radius: 99px; overflow: hidden; display: flex; background: rgba(255,255,255,.1); margin-top: .4rem; }
+  .crowdbar i { display: block; height: 100%; transition: width .4s; }
+  .crowdbar i:first-child { background: var(--aurora); }
+  .crowdbar i:last-child { background: var(--violet); }
+  .crowd .lbl { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); }
+
+  /* reveal overlay */
+  #reveal { position: absolute; inset: 0; display: none; place-items: center; z-index: 20; background: rgba(10,19,48,.55); backdrop-filter: blur(6px); border-radius: var(--radius); cursor: pointer; }
+  #reveal.on { display: grid; }
+  #reveal .box { text-align: center; padding: 4vh 4vw; animation: pop .5s ease; max-width: 80%; }
+  #reveal .trophy { font-size: clamp(4rem, 10vh, 7rem); }
+  #reveal h2 { font-size: clamp(2.2rem, 5vw, 5rem); color: var(--gold); }
+  #reveal p { font-size: clamp(1.1rem, 1.6vw, 1.7rem); margin: 1vh 0 0; }
+
+  /* podium */
+  #podium { grid-template-rows: auto 1fr; justify-items: center; gap: 3vh; padding-top: 2vh; }
+  #podium h2 { font-size: clamp(2rem, 4vw, 3.8rem); }
+  .steps { display: flex; align-items: flex-end; gap: 2vw; height: 100%; padding-bottom: 2vh; }
+  .step { width: clamp(160px, 18vw, 260px); text-align: center; display: flex; flex-direction: column; justify-content: flex-end; gap: 1vh; }
+  .step .block { border-radius: 18px 18px 6px 6px; display: grid; place-items: center; font-family: var(--display); font-size: 3rem; color: var(--night); }
+  .step .avatar { font-size: 2rem; margin: 0 auto; }
+  .step .nm { font-family: var(--display); font-size: 1.5rem; }
+
+  /* controls */
+  footer { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+  #primary { font-size: 1.3rem; padding: .8em 2em; min-width: 260px; }
+  footer .spacer { flex: 1; }
+  .kbd { font-size: .75rem; color: var(--muted); }
+
+  /* drawer */
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw); z-index: 40; transform: translateX(105%); transition: transform .3s ease; background: rgba(13,26,60,.96); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+  #drawer.on { transform: none; }
+  .tabs { display: flex; gap: .4rem; padding: 1rem; border-bottom: 1px solid var(--line); align-items: center; }
+  .tabs .btn.sel { background: linear-gradient(135deg, #7ff5df, var(--aurora)); color: var(--night); }
+  .pane { display: none; padding: 1rem; overflow: auto; flex: 1; }
+  .pane.on { display: block; }
+  .row { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .grow small { display: block; color: var(--muted); }
+  .row.hidden .grow { opacity: .4; text-decoration: line-through; }
+  .iconbtn { background: var(--glass-2); border: 1px solid var(--line); color: var(--frost); border-radius: 10px; padding: .35rem .55rem; cursor: pointer; font-size: .9rem; }
+  input, select { font: inherit; color: var(--night); background: #fff; border: 0; border-radius: 12px; padding: .6rem .8rem; }
+  .addrow { display: flex; gap: .5rem; margin-bottom: .8rem; }
+  .addrow input { flex: 1; min-width: 0; }
+  label.set { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  label.set input[type=checkbox] { width: 1.4rem; height: 1.4rem; }
+  label.set input[type=number] { width: 6rem; }
+
+  #toast { position: fixed; left: 50%; bottom: 12vh; transform: translateX(-50%); padding: .8rem 1.4rem; border-radius: 999px; background: var(--ember); color: #fff; font-weight: 800; z-index: 70; display: none; }
+  #gate { position: fixed; inset: 0; z-index: 80; display: none; place-items: center; background: var(--night); }
+  #gate.on { display: grid; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap app">
+  <header>
+    <div class="brand">
+      <div class="logo">❄</div>
+      <div>
+        <h1><span id="title">Bad Influence</span> <b>·</b> Corporate Edition</h1>
+        <div class="sub">The Winter Spin · sell the silver lining</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <span class="chip" id="roundchip">Lobby</span>
+    <div class="miniqr glass" id="miniqr" style="display:none">
+      <img src="/qr.svg" alt="QR code to join" />
+      <div><b>Join late?</b><br /><span class="muted">Scan to hop in</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="lobby">
+      <div class="joincard glass">
+        <span class="tag">Scan to join</span>
+        <img src="/qr.svg" alt="QR code to join the game" />
+        <div class="url" id="joinurl"></div>
+        <div class="howto">
+          <b>1.</b> Drop one annoying thing about corporate life in the hat.<br />
+          <b>2.</b> A <b>Judge</b> is picked, plus two <b>Spin Doctors</b>.<br />
+          <b>3.</b> Each Spin Doctor gets a random annoyance and <b><span class="secs">20</span>s</b> to sell why it's actually brilliant.<br />
+          <b>4.</b> The Judge picks the winning spin. Everyone gets a turn.
+        </div>
+      </div>
+      <div class="lobbyright">
+        <div class="stats">
+          <div class="stat glass"><div class="n" id="nPlayers">0</div><div class="l">players</div></div>
+          <div class="stat glass"><div class="n" id="nCards">0</div><div class="l">annoyances in the hat</div></div>
+          <div class="stat glass"><div class="n" id="nMins">–</div><div class="l">mins for everyone to judge</div></div>
+        </div>
+        <div class="players glass" id="lobbyPlayers"></div>
+        <div class="hint">Situations, not people. Keep it fictional. Points mean nothing — glory is everything.</div>
+      </div>
+    </section>
+
+    <section id="game">
+      <div class="doc glass" id="doc0">
+        <div class="who"><span class="av"></span><div><div class="name"></div><div class="role tag">Spin Doctor</div></div></div>
+        <div class="reel" id="reel0"><div class="strip"></div></div>
+        <div class="timerwrap">
+          <div class="ring" id="ring0"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44" /><circle class="fg" cx="50" cy="50" r="44" /></svg><span></span></div>
+          <div class="pstatus"></div>
+        </div>
+        <button class="btn aurora pickbtn" data-pick="0">Judge's pick ✓</button>
+      </div>
+
+      <div class="mid glass" id="mid">
+        <div class="judge"><div class="jav"></div><div class="tag">The Judge</div><div class="name" id="judgeName"></div></div>
+        <div class="instr" id="instr"></div>
+        <div class="hint" id="hint"></div>
+        <div class="crowd" id="crowd">
+          <div class="lbl"><span id="crowdA"></span><span>crowd favourite</span><span id="crowdB"></span></div>
+          <div class="crowdbar"><i id="crowdBarA" style="width:50%"></i><i id="crowdBarB" style="width:50%"></i></div>
+        </div>
+      </div>
+
+      <div class="doc glass" id="doc1">
+        <div class="who"><span class="av"></span><div><div class="name"></div><div class="role tag">Spin Doctor</div></div></div>
+        <div class="reel" id="reel1"><div class="strip"></div></div>
+        <div class="timerwrap">
+          <div class="ring" id="ring1"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44" /><circle class="fg" cx="50" cy="50" r="44" /></svg><span></span></div>
+          <div class="pstatus"></div>
+        </div>
+        <button class="btn aurora pickbtn" data-pick="1">Judge's pick ✓</button>
+      </div>
+    </section>
+
+    <section id="podium">
+      <h2>❄ Hall of Glory ❄</h2>
+      <div class="steps" id="steps"></div>
+    </section>
+
+    <div id="reveal"><div class="box glass">
+      <div class="trophy">🏆</div>
+      <h2 id="rvName"></h2>
+      <p id="rvLine"></p>
+      <p class="muted" id="rvCrowd"></p>
+    </div></div>
+  </main>
+
+  <footer>
+    <button class="btn hot" id="primary">Start game</button>
+    <span class="kbd">Space</span>
+    <button class="btn ghost small" id="reroll0" title="New card for the left Spin Doctor">↻ Card A</button>
+    <button class="btn ghost small" id="reroll1" title="New card for the right Spin Doctor">↻ Card B</button>
+    <button class="btn ghost small" id="skip" title="Pick a new Judge & Spin Doctors">⤼ New line-up</button>
+    <button class="btn ghost small" id="podiumBtn">🏆 Podium</button>
+    <div class="spacer"></div>
+    <button class="btn ghost small" data-open="players">👥 Players</button>
+    <button class="btn ghost small" data-open="hat">🎩 Hat</button>
+    <button class="btn ghost small" data-open="settings">⚙</button>
+    <button class="btn ghost small" id="mute" title="Sound (M)">🔊</button>
+    <button class="btn ghost small" id="fs" title="Fullscreen (F)">⛶</button>
+  </footer>
+</div>
+
+<aside id="drawer">
+  <div class="tabs">
+    <button class="btn ghost small" data-tab="players">👥 Players</button>
+    <button class="btn ghost small" data-tab="hat">🎩 Hat</button>
+    <button class="btn ghost small" data-tab="settings">⚙ Settings</button>
+    <div style="flex:1"></div>
+    <button class="iconbtn" id="closeDrawer">✕</button>
+  </div>
+  <div class="pane" id="pane-players">
+    <div class="addrow">
+      <input id="addName" placeholder="Add someone without a phone" maxlength="24" />
+      <select id="addWhere"><option value="room">🏢 Room</option><option value="online">💻 Online</option></select>
+      <button class="btn aurora small" id="addPlayer">Add</button>
+    </div>
+    <div id="playerRows"></div>
+  </div>
+  <div class="pane" id="pane-hat">
+    <div class="addrow">
+      <input id="addCard" placeholder="Add an annoyance" maxlength="90" />
+      <button class="btn aurora small" id="addCardBtn">Add</button>
+    </div>
+    <p class="muted" style="margin:.2rem 0 .6rem;font-size:.85rem">Players' cards are anonymous. Hide anything that's about a real person.</p>
+    <div id="cardRows"></div>
+  </div>
+  <div class="pane" id="pane-settings">
+    <label class="set">Seconds per pitch <input type="number" id="setSecs" min="5" max="90" /></label>
+    <label class="set">Head-to-head: both Spin Doctors get the <b>same</b> annoyance <input type="checkbox" id="setSame" /></label>
+    <label class="set">Include starter cards in the hat <input type="checkbox" id="setHouse" /></label>
+    <div style="display:flex;gap:.6rem;margin-top:1.4rem;flex-wrap:wrap">
+      <button class="btn ghost small" id="resetScores">Reset scores (keep players)</button>
+      <button class="btn hot small" id="wipe">Wipe everything</button>
+    </div>
+    <p class="muted" style="font-size:.85rem;margin-top:1.4rem">Shortcuts: <b>Space</b> main action · <b>F</b> fullscreen · <b>M</b> mute · <b>P</b> players</p>
+  </div>
+</aside>
+
+<div id="toast"></div>
+<div id="gate"><div class="glass" style="padding:2rem;text-align:center">
+  <h2>Host key</h2><p class="muted">This game needs the host key to drive the big screen.</p>
+  <div class="addrow"><input id="keyInput" type="password" placeholder="Host key" /><button class="btn aurora small" id="keyGo">Go</button></div>
+</div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/shared.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+startSnow(140);
+
+const socket = io({ transports: ['websocket', 'polling'] });
+let S = null, cards = [];
+let spunRound = 0, shown = [null, null], wasPhase = null, lastBeepSec = null;
+
+// ---- host auth ----
+const urlKey = new URLSearchParams(location.search).get('key');
+if (urlKey) sessionStorage.setItem('biHostKey', urlKey);
+const hello = () => socket.emit('host:hello', { key: sessionStorage.getItem('biHostKey') || '' });
+socket.on('connect', hello);
+socket.on('host:denied', () => $('#gate').classList.add('on'));
+socket.on('host:ok', () => $('#gate').classList.remove('on'));
+$('#keyGo').onclick = () => { sessionStorage.setItem('biHostKey', $('#keyInput').value); hello(); };
+
+fetch('/api/info').then((r) => r.json()).then((i) => { $('#joinurl').textContent = i.joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''); });
+
+socket.on('cards', (c) => { cards = c; renderCards(); });
+socket.on('toast', toast);
+socket.on('reaction', ({ emoji, name }) => floatEmoji(emoji, name));
+socket.on('rerolled', (slot) => { if (S && S.round) { if (S.settings.sameCard) { spinReel(0, null, 0, 1400); spinReel(1, null, 200, 1400); } else spinReel(slot, null, 0, 1400); } });
+socket.on('state', (s) => { const prev = S; S = s; clock.sync(s.serverNow); render(prev); });
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 3200); }
+const P = (id) => (S.players.find((p) => p.id === id) || { id, name: '???' });
+const whereIcon = (w) => (w === 'online' ? '💻' : '🏢');
+const sizeClass = (t) => (t.length > 55 ? 'long' : t.length > 30 ? 'mid' : '');
+
+// ---- reels ----
+function spinReel(i, target, delay = 0, dur = 3200) {
+  const reel = $('#reel' + i), strip = reel.querySelector('.strip');
+  target = target ?? S.round.cards[i];
+  const pool = S.reelTexts.length ? S.reelTexts : [target];
+  const n = Math.max(12, Math.round(dur / 140));
+  const texts = Array.from({ length: n }, () => pool[Math.floor(Math.random() * pool.length)]);
+  texts.push(target);
+  strip.innerHTML = texts.map((t) => `<div class="item ${sizeClass(t)}">${esc(t)}</div>`).join('');
+  strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
+  reel.classList.remove('landed'); void strip.offsetHeight;
+  shown[i] = target;
+  setTimeout(() => {
+    strip.style.transition = `transform ${dur}ms cubic-bezier(.1,.65,.12,1)`;
+    strip.style.transform = `translateY(${(-(texts.length - 1) / texts.length) * 100}%)`;
+    const N = 16; for (let k = 1; k <= N; k++) setTimeout(sfx.tick, dur * (1 - Math.pow(1 - k / N, 0.25)));
+  }, delay);
+  setTimeout(() => { reel.classList.add('landed'); sfx.chime(); }, delay + dur);
+}
+function setReel(i, text) {
+  const strip = $('#reel' + i + ' .strip');
+  strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
+  strip.innerHTML = `<div class="item ${sizeClass(text)}">${esc(text)}</div>`;
+  shown[i] = text;
+}
+
+// ---- render ----
+function show(id) { $$('main > section').forEach((s) => s.classList.toggle('on', s.id === id)); }
+
+function render(prev) {
+  const ph = S.phase, r = S.round;
+  $('#title').textContent = S.title;
+  $$('.secs').forEach((e) => (e.textContent = S.settings.seconds));
+  $('#roundchip').textContent = ph === 'lobby' ? 'Lobby' : ph === 'podium' ? 'Podium' : `Round ${S.roundNo}`;
+  $('#miniqr').style.display = ph === 'lobby' ? 'none' : 'flex';
+  const active = S.players.filter((p) => p.active);
+
+  if (ph === 'lobby') {
+    show('lobby');
+    $('#nPlayers').textContent = active.length;
+    $('#nCards').textContent = S.hatCount;
+    const per = (2 * S.settings.seconds + 35) / 60;
+    $('#nMins').textContent = active.length >= 3 ? '~' + Math.ceil(S.yetToJudge * per) : '–';
+    $('#lobbyPlayers').innerHTML = active.length
+      ? active.map((p) => `<span class="pchip ${p.connected ? '' : 'off'}">${avatar(p)}${esc(p.name)} <span class="w">${whereIcon(p.where)}</span></span>`).join('')
+      : `<div class="empty">❄<br/>Waiting for the first brave soul…</div>`;
+  } else if (ph === 'podium') {
+    show('podium'); renderPodium();
+  } else if (r) {
+    show('game');
+    const [a, b] = r.doctors.map(P), j = P(r.judgeId);
+    [a, b].forEach((d, i) => {
+      const el = $('#doc' + i);
+      el.querySelector('.av').innerHTML = avatar(d, '1.5rem');
+      el.querySelector('.name').innerHTML = `${esc(d.name)} <span style="font-size:.6em">${whereIcon(d.where)}</span>`;
+      el.classList.toggle('speaking', ph === 'speaking' && r.speaking === i);
+      el.classList.toggle('dim', ph === 'speaking' && r.speaking !== i);
+      el.classList.toggle('winner', ph === 'reveal' && r.winner === i);
+      el.querySelector('.ring').style.visibility = ph === 'speaking' && r.speaking === i ? 'visible' : 'hidden';
+      el.querySelector('.pstatus').textContent =
+        ph === 'speaking' && r.speaking === i ? 'Selling it…' :
+        r.done[i] ? 'Pitched ✓' :
+        (ph === 'ready' && i === 0) || (ph === 'between' && !r.done[i]) ? 'Up next' : '';
+    });
+    $('#mid .jav').innerHTML = avatar(j, '2.4rem');
+    $('#judgeName').innerHTML = `${esc(j.name)} <span style="font-size:.6em">${whereIcon(j.where)}</span>`;
+    $('#game').classList.toggle('judging', ph === 'judging');
+
+    // reels
+    const newRound = r.n !== spunRound;
+    if (newRound) {
+      spunRound = r.n;
+      if (ph === 'spinning') { snowBurst?.(); spinReel(0, r.cards[0], 0); spinReel(1, r.cards[1], 550); }
+      else { setReel(0, r.cards[0]); setReel(1, r.cards[1]); }
+    } else {
+      [0, 1].forEach((i) => { if (shown[i] !== r.cards[i] && ph !== 'spinning') setReel(i, r.cards[i]); });
+    }
+
+    // instructions
+    const first = r.done[0] ? b : a;
+    const instr = {
+      spinning: ['Drawing from the hat…', `${esc(j.name)} judges this round`],
+      ready: [`<em>${esc(a.name)}</em>, you're up first`, `${S.settings.seconds} seconds to prove your annoyance is secretly brilliant`],
+      speaking: [`<em>${esc(r.speaking === 0 ? a.name : b.name)}</em> is selling the silver lining`, 'React from your phone! 👏 😂 🔥'],
+      between: [`Over to <em>${esc(first.name)}</em>`, 'Press GO when they are ready'],
+      judging: [`${esc(j.name)}, pick the winning spin`, 'Judge taps on their phone · everyone else votes crowd favourite'],
+      reveal: ['Glory awarded ✨', S.yetToJudge ? `${S.yetToJudge} still to judge` : 'Everyone has judged! Bonus rounds or podium?'],
+    }[ph] || ['', ''];
+    $('#instr').innerHTML = instr[0];
+    $('#hint').textContent = instr[1];
+
+    // crowd
+    const showCrowd = ph === 'judging' || ph === 'reveal';
+    $('#crowd').classList.toggle('on', showCrowd);
+    const [ca, cb] = r.crowd, tot = ca + cb;
+    $('#crowdA').textContent = `${a.name}: ${ca}`; $('#crowdB').textContent = `${b.name}: ${cb}`;
+    $('#crowdBarA').style.width = (tot ? (ca / tot) * 100 : 50) + '%';
+    $('#crowdBarB').style.width = (tot ? (cb / tot) * 100 : 50) + '%';
+
+    // sounds on transitions
+    if (prev && prev.phase !== 'speaking' && ph === 'speaking') { sfx.go(); lastBeepSec = null; }
+    if (prev && prev.phase === 'speaking' && ph !== 'speaking') sfx.buzzer();
+
+    // reveal
+    if (ph === 'reveal' && r.winner != null) {
+      const w = P(r.doctors[r.winner]);
+      $('#rvName').textContent = `${w.name} wins!`;
+      $('#rvLine').innerHTML = `Turned “${esc(r.cards[r.winner])}” into pure gold. <b>+1 Glory</b>`;
+      $('#rvCrowd').textContent = tot ? `Crowd said ${ca}–${cb}` : '';
+      if (!prev || prev.phase !== 'reveal') { $('#reveal').classList.add('on'); sfx.fanfare(); confetti(80); snowBurst?.(); }
+    }
+  }
+  if (ph !== 'reveal') $('#reveal').classList.remove('on');
+
+  // controls
+  const pb = $('#primary');
+  const lbl = {
+    lobby: [active.length >= 3 ? 'Start game ❄' : `Need ${3 - active.length} more player${3 - active.length === 1 ? '' : 's'}`, active.length >= 3],
+    spinning: ['Spinning…', false],
+    ready: r ? [`GO · ${P(r.doctors[0]).name}`, true] : ['', false],
+    speaking: ['Stop timer', true],
+    between: r ? [`GO · ${P(r.doctors[r.done[0] ? 1 : 0]).name}`, true] : ['', false],
+    judging: ['Waiting for the Judge…', false],
+    reveal: [S.yetToJudge ? 'Next round →' : 'Bonus round →', true],
+    podium: ['Back to lobby', true],
+  }[ph];
+  pb.textContent = lbl[0]; pb.disabled = !lbl[1];
+  const canReroll = ['ready', 'between', 'spinning'].includes(ph);
+  $('#reroll0').style.display = $('#reroll1').style.display = canReroll ? '' : 'none';
+  $('#skip').style.display = ['ready', 'between', 'judging', 'spinning'].includes(ph) ? '' : 'none';
+  $('#podiumBtn').style.display = ['reveal', 'lobby'].includes(ph) && S.roundNo > 0 ? '' : 'none';
+
+  renderPlayers();
+  $('#setSecs').value = S.settings.seconds;
+  $('#setSame').checked = S.settings.sameCard;
+  $('#setHouse').checked = S.settings.houseCards;
+  wasPhase = ph;
+}
+
+function renderPodium() {
+  const top = [...S.players].filter((p) => p.glory > 0 || p.active).sort((x, y) => y.glory - x.glory).slice(0, 3);
+  const order = [1, 0, 2].filter((i) => top[i]);
+  const heights = { 0: '34vh', 1: '24vh', 2: '17vh' }, colors = { 0: 'var(--gold)', 1: 'var(--ice)', 2: '#ffb36b' };
+  $('#steps').innerHTML = order.map((i) => `<div class="step">${avatar(top[i])}<div class="nm">${esc(top[i].name)}</div><div class="muted">${top[i].glory} glory</div><div class="block" style="height:${heights[i]};background:${colors[i]}">${i + 1}</div></div>`).join('');
+  if (wasPhase !== 'podium') { sfx.fanfare(); confetti(120); }
+}
+
+function renderPlayers() {
+  $('#playerRows').innerHTML = S.players.map((p) => `
+    <div class="row ${p.active ? '' : 'hidden'}">
+      ${avatar(p)}
+      <div class="grow"><b>${esc(p.name)}</b>${p.connected ? '' : ' <span class="muted">(offline)</span>'}
+        <small>Judged ${p.judged} · Spun ${p.spun} · Glory ${p.glory}${p.manual ? ' · added by host' : ''}</small></div>
+      <button class="iconbtn" data-where="${esc(p.id)}" title="Room / online">${whereIcon(p.where)}</button>
+      <button class="iconbtn" data-toggle="${esc(p.id)}" title="Sit out / back in">${p.active ? '⏸' : '▶'}</button>
+      <button class="iconbtn" data-remove="${esc(p.id)}" title="Remove">✕</button>
+    </div>`).join('') || '<p class="muted">No players yet.</p>';
+}
+function renderCards() {
+  $('#cardRows').innerHTML = cards.slice().reverse().map((c) => `
+    <div class="row ${c.hidden ? 'hidden' : ''}">
+      <div class="grow">${esc(c.text)}<small>${c.house ? 'starter card' : c.fromPlayer ? 'from a player' : 'added by host'} · used ${c.used}×</small></div>
+      <button class="iconbtn" data-card="${esc(c.id)}">${c.hidden ? 'Show' : 'Hide'}</button>
+    </div>`).join('');
+}
+
+// ---- timer loop ----
+(function loop() {
+  if (S && S.phase === 'speaking' && S.round && S.round.endsAt) {
+    const i = S.round.speaking, total = S.settings.seconds * 1000;
+    const left = Math.max(0, S.round.endsAt - clock.now());
+    const ring = $('#ring' + i), C = 2 * Math.PI * 44;
+    const fg = ring.querySelector('.fg');
+    fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C * (1 - left / total);
+    const sec = Math.ceil(left / 1000);
+    ring.querySelector('span').textContent = sec;
+    ring.classList.toggle('low', sec <= 5);
+    if (sec <= 5 && sec > 0 && sec !== lastBeepSec) { lastBeepSec = sec; sfx.count(); }
+  }
+  requestAnimationFrame(loop);
+})();
+
+// ---- controls ----
+function primary() {
+  if (!S) return;
+  unlockAudio();
+  const ph = S.phase;
+  if (ph === 'lobby') socket.emit('host:start');
+  else if (['ready', 'between', 'speaking'].includes(ph)) socket.emit('host:go');
+  else if (ph === 'reveal') socket.emit('host:next');
+  else if (ph === 'podium') socket.emit('host:lobby');
+}
+$('#primary').onclick = primary;
+$('#reroll0').onclick = () => socket.emit('host:reroll', 0);
+$('#reroll1').onclick = () => socket.emit('host:reroll', 1);
+$('#skip').onclick = () => socket.emit('host:skip');
+$('#podiumBtn').onclick = () => socket.emit('host:podium');
+$$('.pickbtn').forEach((b) => (b.onclick = () => socket.emit('host:pick', +b.dataset.pick)));
+$('#reveal').onclick = () => $('#reveal').classList.remove('on');
+$('#mute').onclick = () => { soundOn = !soundOn; $('#mute').textContent = soundOn ? '🔊' : '🔇'; };
+$('#fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+
+function openDrawer(tab) {
+  $('#drawer').classList.add('on');
+  $$('.tabs [data-tab]').forEach((b) => b.classList.toggle('sel', b.dataset.tab === tab));
+  $$('.pane').forEach((p) => p.classList.toggle('on', p.id === 'pane-' + tab));
+}
+$$('[data-open]').forEach((b) => (b.onclick = () => openDrawer(b.dataset.open)));
+$$('[data-tab]').forEach((b) => (b.onclick = () => openDrawer(b.dataset.tab)));
+$('#closeDrawer').onclick = () => $('#drawer').classList.remove('on');
+$('#addPlayer').onclick = () => { socket.emit('host:addPlayer', { name: $('#addName').value, where: $('#addWhere').value }); $('#addName').value = ''; $('#addName').focus(); };
+$('#addName').onkeydown = (e) => { if (e.key === 'Enter') $('#addPlayer').click(); };
+$('#addCardBtn').onclick = () => { socket.emit('host:addCard', $('#addCard').value); $('#addCard').value = ''; };
+$('#addCard').onkeydown = (e) => { if (e.key === 'Enter') $('#addCardBtn').click(); };
+$('#playerRows').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.where) socket.emit('host:whereToggle', b.dataset.where);
+  if (b.dataset.toggle) socket.emit('host:togglePlayer', b.dataset.toggle);
+  if (b.dataset.remove && confirm('Remove this player?')) socket.emit('host:removePlayer', b.dataset.remove);
+};
+$('#cardRows').onclick = (e) => { const b = e.target.closest('[data-card]'); if (b) socket.emit('host:toggleCard', b.dataset.card); };
+$('#setSecs').onchange = (e) => socket.emit('host:settings', { seconds: +e.target.value });
+$('#setSame').onchange = (e) => socket.emit('host:settings', { sameCard: e.target.checked });
+$('#setHouse').onchange = (e) => socket.emit('host:settings', { houseCards: e.target.checked });
+$('#resetScores').onclick = () => confirm('Reset all scores and turns? Players and cards stay.') && socket.emit('host:resetScores');
+$('#wipe').onclick = () => confirm('Wipe ALL players and cards and start fresh?') && socket.emit('host:wipe');
+
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.code === 'Space') { e.preventDefault(); primary(); }
+  else if (e.key === 'f' || e.key === 'F') $('#fs').click();
+  else if (e.key === 'm' || e.key === 'M') $('#mute').click();
+  else if (e.key === 'p' || e.key === 'P') openDrawer('players');
+  else if (e.key === 'Escape') $('#drawer').classList.remove('on');
+});
+addEventListener('pointerdown', unlockAudio, { once: true });
+</script>
+</body>
+</html>
